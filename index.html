@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Image Editor — تعديل الصور بالذكاء الاصطناعي (مجاني)</title>
+<style>
+  :root{
+    --bg:#f1f5f9; --card:#ffffff; --line:#e2e8f0; --text:#0f172a; --muted:#64748b;
+    --blue:#2563eb; --blue-dark:#1d4ed8; --red:#dc2626; --green:#16a34a;
+    --radius:14px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.6;
+  }
+  header{
+    background:var(--card); border-bottom:1px solid var(--line);
+    position:sticky; top:0; z-index:20;
+  }
+  .wrap{max-width:1180px; margin:0 auto; padding:0 16px;}
+  .topbar{display:flex; align-items:center; justify-content:space-between; height:64px; gap:12px;}
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand .logo{
+    width:38px; height:38px; border-radius:10px; background:linear-gradient(135deg,#3b82f6,#8b5cf6);
+    display:flex; align-items:center; justify-content:center; flex:0 0 38px;
+  }
+  .brand .logo svg{width:20px; height:20px; display:block;}
+  .brand h1{font-size:17px; font-weight:700;}
+  .brand p{font-size:12px; color:var(--muted);}
+  .badge{
+    font-size:12px; padding:5px 11px; border-radius:999px;
+    background:#dcfce7; color:#15803d; white-space:nowrap;
+  }
+  main{padding:24px 0 48px;}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start;}
+  @media (max-width:900px){ .grid{grid-template-columns:1fr;} }
+
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    overflow:hidden;
+  }
+  .card + .card{margin-top:16px;}
+  .card-head{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:12px 16px; border-bottom:1px solid var(--line); font-weight:600; font-size:14px;
+  }
+  .card-head .ttl{display:flex; align-items:center; gap:8px;}
+  .card-head svg{width:16px; height:16px; display:block; color:var(--blue);}
+  .card-body{padding:16px;}
+
+  label.lbl{display:block; font-size:13px; font-weight:600; margin-bottom:8px;}
+  .hint{font-size:12px; color:var(--muted); margin-top:6px;}
+  .req{color:var(--red);}
+
+  .drop{
+    border:2px dashed #cbd5e1; border-radius:12px; padding:22px; text-align:center;
+    cursor:pointer; transition:.15s; background:#fafcff;
+  }
+  .drop:hover, .drop.over{border-color:#60a5fa; background:#f0f7ff;}
+  .drop svg{width:28px; height:28px; color:#94a3b8; display:block; margin:0 auto 8px;}
+  .drop strong{font-size:14px;}
+  .drop span{display:block; font-size:12px; color:var(--muted); margin-top:4px;}
+
+  textarea, select{
+    width:100%; padding:11px 13px; border:1px solid var(--line); border-radius:10px;
+    font-family:inherit; font-size:14px; background:#fff; color:var(--text); resize:vertical;
+  }
+  textarea{min-height:86px;}
+  textarea:focus, select:focus{outline:none; border-color:#93c5fd; box-shadow:0 0 0 3px #dbeafe;}
+
+  .row{display:flex; gap:10px; flex-wrap:wrap;}
+  .row > *{flex:1; min-width:150px;}
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding:11px 16px; border-radius:10px; border:1px solid var(--line);
+    background:#fff; color:var(--text); font-size:14px; font-weight:600;
+    cursor:pointer; font-family:inherit; transition:.15s;
+  }
+  .btn:hover{background:#f8fafc;}
+  .btn:disabled{opacity:.5; cursor:not-allowed;}
+  .btn svg{width:16px; height:16px; display:block;}
+  .btn-primary{
+    background:var(--blue); border-color:var(--blue); color:#fff; width:100%;
+    padding:14px 16px; font-size:15px;
+  }
+  .btn-primary:hover{background:var(--blue-dark); border-color:var(--blue-dark);}
+  .btn-primary:disabled{background:#93c5fd; border-color:#93c5fd; color:#eff6ff;}
+
+  /* فرشاة */
+  .brush-box{padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:#fafcff;}
+  .brush-top{display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:600; margin-bottom:8px;}
+  input[type=range]{width:100%; accent-color:var(--blue);}
+  .sizes{display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;}
+  .sz{
+    padding:5px 12px; font-size:12px; border-radius:999px; border:1px solid var(--line);
+    background:#fff; cursor:pointer; font-family:inherit; color:#475569;
+  }
+  .sz.active{background:var(--blue); border-color:var(--blue); color:#fff;}
+
+  /* منطقة الرسم */
+  .stage{
+    position:relative; background:
+      linear-gradient(45deg,#eef2f7 25%,transparent 25%),
+      linear-gradient(-45deg,#eef2f7 25%,transparent 25%),
+      linear-gradient(45deg,transparent 75%,#eef2f7 75%),
+      linear-gradient(-45deg,transparent 75%,#eef2f7 75%);
+    background-size:20px 20px; background-position:0 0,0 10px,10px -10px,-10px 0;
+    padding:12px; min-height:320px; display:flex; align-items:center; justify-content:center;
+  }
+  .canvas-wrap{position:relative; display:inline-block; max-width:100%;}
+  canvas{display:block; max-width:100%; height:auto; border-radius:8px;}
+  #maskCanvas{position:absolute; inset:0; cursor:crosshair; touch-action:none;}
+
+  .empty{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:10px; color:var(--muted); text-align:center; padding:40px 20px; min-height:320px;
+  }
+  .empty svg{width:44px; height:44px; color:#cbd5e1;}
+  .empty h3{font-size:15px; color:var(--text);}
+  .empty p{font-size:13px; max-width:280px;}
+
+  /* نتيجة */
+  #resultImg{display:block; max-width:100%; max-height:520px; margin:0 auto; border-radius:10px; border:1px solid var(--line);}
+  .result-actions{display:flex; gap:8px; justify-content:center; margin-top:12px; flex-wrap:wrap;}
+
+  .alert{
+    display:none; align-items:flex-start; gap:10px; padding:12px 14px; border-radius:10px;
+    font-size:13.5px; margin-bottom:16px;
+  }
+  .alert.show{display:flex;}
+  .alert svg{width:18px; height:18px; flex:0 0 18px; margin-top:2px;}
+  .alert.error{background:#fef2f2; border:1px solid #fecaca; color:#b91c1c;}
+  .alert.ok{background:#f0fdf4; border:1px solid #bbf7d0; color:#15803d;}
+  .alert.info{background:#eff6ff; border:1px solid #bfdbfe; color:#1d4ed8;}
+
+  .spinner{
+    width:16px; height:16px; border:2px solid #ffffff80; border-top-color:#fff;
+    border-radius:50%; animation:spin .7s linear infinite; display:inline-block; flex:0 0 16px;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .tips{list-style:none; display:flex; flex-direction:column; gap:8px; font-size:13px; color:#475569;}
+  .tips li{display:flex; gap:8px;}
+  .tips li::before{content:"•"; color:var(--blue); font-weight:700;}
+
+  .note{
+    background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:12px 14px;
+    font-size:13px; color:#92400e; margin-top:16px;
+  }
+  .note strong{color:#b45309;}
+
+  footer{text-align:center; font-size:12.5px; color:var(--muted); padding:18px 0;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap topbar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/>
+        </svg>
+      </div>
+      <div>
+        <h1>AI Image Editor</h1>
+        <p>تعديل الصور بالذكاء الاصطناعي — مجاني</p>
+      </div>
+    </div>
+    <span class="badge">مجاني • بدون تسجيل</span>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <div id="alert" class="alert">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/>
+      </svg>
+      <span id="alertText"></span>
+    </div>
+
+    <div class="grid">
+
+      <!-- ============ العمود 1 ============ -->
+      <div>
+
+        <!-- رفع الصورة -->
+        <div class="card">
+          <div class="card-head">
+            <span class="ttl">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/>
+              </svg>
+              رفع صورة
+            </span>
+          </div>
+          <div class="card-body">
+            <div class="drop" id="drop">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 16l-5-5-8 8"/>
+              </svg>
+              <strong>اضغط لاختيار صورة أو اسحبها هنا</strong>
+              <span>PNG, JPG, WebP — حتى 10 ميجابايت</span>
+            </div>
+            <input type="file" id="fileInput" accept="image/*" hidden />
+          </div>
+        </div>
+
+        <!-- الوصف -->
+        <div class="card">
+          <div class="card-head">
+            <span class="ttl">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 6h16"/><path d="M4 12h12"/><path d="M4 18h8"/>
+              </svg>
+              وصف التعديل
+            </span>
+          </div>
+          <div class="card-body">
+            <label class="lbl">ماذا تريد أن يحدث في المنطقة المرسومة؟ <span class="req">*</span></label>
+            <textarea id="prompt" placeholder="مثال: change the outfit to a red jacket &amp; jeans / remove the person / add a large green tree"></textarea>
+            <div class="hint">الإنجليزي بيدي نتائج أدق. مثال: <em>“change her clothes to a black leather jacket”</em></div>
+
+            <div class="row" style="margin-top:14px;">
+              <div>
+                <label class="lbl">النموذج</label>
+                <select id="model">
+                  <option value="flux">دقيق (Flux) — يحتاج استضافة</option>
+                  <option value="turbo">تجربة محلية سريعة</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- الفرشاة -->
+        <div class="card">
+          <div class="card-head">
+            <span class="ttl">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 4l5 5-9 9-5 1 1-5z"/>
+              </svg>
+              فرشاة الماسك
+            </span>
+          </div>
+          <div class="card-body">
+            <div class="brush-box">
+              <div class="brush-top">
+                <span>حجم الفرشاة</span>
+                <span id="sizeLbl">30 px</span>
+              </div>
+              <input type="range" id="size" min="5" max="90" value="30" />
+              <div class="sizes" id="sizes">
+                <button class="sz" data-s="10">10</button>
+                <button class="sz" data-s="20">20</button>
+                <button class="sz active" data-s="30">30</button>
+                <button class="sz" data-s="50">50</button>
+                <button class="sz" data-s="80">80</button>
+              </div>
+            </div>
+            <div class="row" style="margin-top:12px;">
+              <button class="btn" id="clearMask">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>
+                </svg>
+                مسح الماسك
+              </button>
+              <button class="btn" id="reset">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>
+                </svg>
+                إعادة من الأول
+              </button>
+            </div>
+            <div class="hint">اضغط <strong>Shift</strong> وأنت ترسم للمسح (ممحاة).</div>
+          </div>
+        </div>
+
+        <!-- زر التوليد -->
+        <div class="card">
+          <div class="card-body">
+            <button class="btn btn-primary" id="generate" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/>
+              </svg>
+              <span id="genText">توليد بالذكاء الاصطناعي</span>
+            </button>
+            <div class="note" id="modeNote" style="display:none;">
+              <strong>الوضع الحالي: تجريبي محلي</strong><br>
+              عند فتح الملف مباشرةً من الجهاز (بدون استضافة)، المتصفح يمنع استدعاء خدمات الذكاء الاصطناعي الخارجية.
+              <strong>للحصول على AI حقيقي:</strong> ارفع الملف على <a href="https://vercel.com" target="_blank" style="color:#2563eb; text-decoration:underline;">Vercel</a> (مجاني) وتشغّل من هناك.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ العمود 2 ============ -->
+      <div>
+
+        <!-- المحرر -->
+        <div class="card">
+          <div class="card-head">
+            <span class="ttl">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l4-4 4 4 3-3 4 4"/>
+              </svg>
+              ارسم المنطقة المراد تعديلها
+            </span>
+            <span class="hint" style="margin:0;">بالأحمر = سيتم تعديلها</span>
+          </div>
+
+          <div class="stage" id="stage">
+            <div class="empty" id="emptyState">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 16l-5-5-8 8"/>
+              </svg>
+              <h3>ابدأ برفع صورة</h3>
+              <p>بعد الرفع، ارسم على الجزء اللي عايز تغيّره واكتب الوصف واضغط توليد.</p>
+            </div>
+
+            <div class="canvas-wrap" id="canvasWrap" style="display:none;">
+              <canvas id="baseCanvas"></canvas>
+              <canvas id="maskCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- النتيجة -->
+        <div class="card">
+          <div class="card-head">
+            <span class="ttl">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/>
+              </svg>
+              النتيجة
+            </span>
+          </div>
+          <div class="card-body" id="resultBody">
+            <div class="empty" id="resultEmpty" style="min-height:220px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/>
+              </svg>
+              <h3>في انتظار التوليد</h3>
+              <p>النتيجة هتظهر هنا أول ما تضغط الزر.</p>
+            </div>
+            <div id="resultWrap" style="display:none;">
+              <img id="resultImg" alt="النتيجة" />
+              <div class="result-actions">
+                <button class="btn" id="download">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 4v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/>
+                  </svg>
+                  تحميل
+                </button>
+                <button class="btn" id="again">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>
+                  </svg>
+                  نسخة أخرى
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- نصائح -->
+        <div class="card">
+          <div class="card-head">
+            <span class="ttl">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"/><path d="M12 8v.01"/><path d="M12 12v4"/>
+              </svg>
+              نصائح لأفضل نتيجة
+            </span>
+          </div>
+          <div class="card-body">
+            <ul class="tips">
+              <li>ارسم على المنطقة المطلوبة فقط — متغطيش الصورة كلها.</li>
+              <li>اكتب التفاصيل: <em>“change her clothes to a blue denim jacket”</em>.</li>
+              <li>بلاش كتابة أسماء أشخاص حقيقيين أو محتوى غير لائق (بيتم رفضه تلقائياً).</li>
+              <li>لو النتيجة مش دقيقة، جرّب تصغّر الماسك وتكتب وصف أوضح.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <footer>
+      مجاني 100% — بيتولّد بالذكاء الاصطناعي عبر Pollinations • مفيش تسجيل ولا API Key
+    </footer>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var drop = document.getElementById("drop");
+  var fileInput = document.getElementById("fileInput");
+  var promptEl = document.getElementById("prompt");
+  var modelEl = document.getElementById("model");
+  var sizeEl = document.getElementById("size");
+  var sizeLbl = document.getElementById("sizeLbl");
+  var sizesWrap = document.getElementById("sizes");
+  var clearMaskBtn = document.getElementById("clearMask");
+  var resetBtn = document.getElementById("reset");
+  var generateBtn = document.getElementById("generate");
+  var genText = document.getElementById("genText");
+  var modeNote = document.getElementById("modeNote");
+  var baseCanvas = document.getElementById("baseCanvas");
+  var maskCanvas = document.getElementById("maskCanvas");
+  var canvasWrap = document.getElementById("canvasWrap");
+  var emptyState = document.getElementById("emptyState");
+  var resultEmpty = document.getElementById("resultEmpty");
+  var resultWrap = document.getElementById("resultWrap");
+  var resultImg = document.getElementById("resultImg");
+  var downloadBtn = document.getElementById("download");
+  var againBtn = document.getElementById("again");
+  var alertBox = document.getElementById("alert");
+  var alertText = document.getElementById("alertText");
+
+  var baseCtx = baseCanvas.getContext("2d");
+  var maskCtx = maskCanvas.getContext("2d");
+
+  var state = {
+    hasImage: false,
+    drawing: false,
+    erasing: false,
+    lastPt: null,
+    busy: false,
+    lastUrl: null
+  };
+
+  function showAlert(msg, type) {
+    alertText.textContent = msg;
+    alertBox.className = "alert show " + (type || "info");
+    if (type === "ok") {
+      setTimeout(function(){ alertBox.className = "alert"; }, 6000);
+    }
+  }
+  function hideAlert(){ alertBox.className = "alert"; }
+
+  function updateButton() {
+    var ok = state.hasImage && !state.busy && promptEl.value.trim().length > 0;
+    generateBtn.disabled = !ok;
+    if (modeNote) modeNote.style.display = state.hasImage ? "block" : "none";
+  }
+
+  function loadFile(file) {
+    if (!file) return;
+    if (file.type.indexOf("image/") !== 0) {
+      showAlert("الملف مش صورة. اختار صورة PNG أو JPG.", "error");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showAlert("حجم الصورة أكبر من 10 ميجابايت.", "error");
+      return;
+    }
+    hideAlert();
+
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var maxDim = 1400;
+      var w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        var k = maxDim / Math.max(w, h);
+        w = Math.round(w * k);
+        h = Math.round(h * k);
+      }
+
+      baseCanvas.width = w;  baseCanvas.height = h;
+      maskCanvas.width = w;  maskCanvas.height = h;
+
+      baseCtx.clearRect(0, 0, w, h);
+      baseCtx.drawImage(img, 0, 0, w, h);
+      maskCtx.clearRect(0, 0, w, h);
+
+      canvasWrap.style.display = "inline-block";
+      emptyState.style.display = "none";
+      state.hasImage = true;
+      updateButton();
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = function () {
+      showAlert("مش قادر أقرأ الصورة دي. جرّب صورة تانية.", "error");
+    };
+    img.src = url;
+  }
+
+  drop.addEventListener("click", function(){ fileInput.click(); });
+  fileInput.addEventListener("change", function(e){ loadFile(e.target.files[0]); });
+  ["dragenter","dragover"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); });
+  });
+  drop.addEventListener("drop", function(e){
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+  });
+
+  function pos(e) {
+    var r = maskCanvas.getBoundingClientRect();
+    var sx = maskCanvas.width / r.width;
+    var sy = maskCanvas.height / r.height;
+    return { x: (e.clientX - r.left) * sx, y: (e.clientY - r.top) * sy };
+  }
+
+  function strokeTo(p) {
+    if (!state.lastPt) { state.lastPt = p; }
+    var from = state.lastPt;
+    maskCtx.globalCompositeOperation = state.erasing ? "destination-out" : "source-over";
+    maskCtx.strokeStyle = "rgba(239,68,68,0.8)";
+    maskCtx.fillStyle   = "rgba(239,68,68,0.8)";
+    maskCtx.lineWidth = Number(sizeEl.value);
+    maskCtx.lineCap = "round";
+    maskCtx.lineJoin = "round";
+    maskCtx.beginPath();
+    maskCtx.moveTo(from.x, from.y);
+    maskCtx.lineTo(p.x, p.y);
+    maskCtx.stroke();
+    maskCtx.beginPath();
+    maskCtx.arc(p.x, p.y, Number(sizeEl.value) / 2, 0, Math.PI * 2);
+    maskCtx.fill();
+    state.lastPt = p;
+  }
+
+  maskCanvas.addEventListener("pointerdown", function(e){
+    if (!state.hasImage) return;
+    maskCanvas.setPointerCapture(e.pointerId);
+    state.drawing = true;
+    state.erasing = e.shiftKey;
+    state.lastPt = null;
+    strokeTo(pos(e));
+  });
+  maskCanvas.addEventListener("pointermove", function(e){
+    if (!state.drawing) return;
+    state.erasing = e.shiftKey;
+    strokeTo(pos(e));
+  });
+  maskCanvas.addEventListener("pointerup", function(){
+    state.drawing = false; state.lastPt = null;
+  });
+  maskCanvas.addEventListener("pointerleave", function(){
+    state.drawing = false; state.lastPt = null;
+  });
+
+  sizeEl.addEventListener("input", function(){
+    sizeLbl.textContent = sizeEl.value + " px";
+    Array.prototype.forEach.call(sizesWrap.children, function(b){
+      b.classList.toggle("active", Number(b.dataset.s) === Number(sizeEl.value));
+    });
+  });
+  sizesWrap.addEventListener("click", function(e){
+    var b = e.target.closest(".sz");
+    if (!b) return;
+    sizeEl.value = b.dataset.s;
+    sizeEl.dispatchEvent(new Event("input"));
+  });
+
+  clearMaskBtn.addEventListener("click", function(){
+    maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+  });
+
+  promptEl.addEventListener("input", updateButton);
+
+  resetBtn.addEventListener("click", function(){
+    state.hasImage = false;
+    fileInput.value = "";
+    baseCanvas.width = baseCanvas.height = 0;
+    maskCanvas.width = maskCanvas.height = 0;
+    canvasWrap.style.display = "none";
+    emptyState.style.display = "flex";
+    promptEl.value = "";
+    resultEmpty.style.display = "flex";
+    resultWrap.style.display = "none";
+    hideAlert();
+    updateButton();
+  });
+
+  function maskIsEmpty() {
+    var d = maskCtx.getImageData(0, 0, maskCanvas.width, maskCanvas.height).data;
+    for (var i = 3; i < d.length; i += 4 * 50) {
+      if (d[i] > 10) return false;
+    }
+    return true;
+  }
+
+  function setBusy(b) {
+    state.busy = b;
+    genText.textContent = b ? "جارٍ المعالجة…" : "توليد بالذكاء الاصطناعي";
+    generateBtn.innerHTML = b
+      ? '<span class="spinner"></span><span>جارٍ المعالجة…</span>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/></svg><span>توليد بالذكاء الاصطناعي</span>';
+    updateButton();
+  }
+
+  function showResult(url) {
+    if (state.lastUrl) URL.revokeObjectURL(state.lastUrl);
+    state.lastUrl = url;
+    resultImg.src = url;
+    resultEmpty.style.display = "none";
+    resultWrap.style.display = "block";
+  }
+
+  function applyLocalEffect() {
+    // تأثير تجريبي محلي بدون API (للتأكد إن الزرار شغال)
+    var w = baseCanvas.width, h = baseCanvas.height;
+    var out = document.createElement("canvas");
+    out.width = w; out.height = h;
+    var ctx = out.getContext("2d");
+    ctx.drawImage(baseCanvas, 0, 0);
+
+    var imgData = ctx.getImageData(0, 0, w, h);
+    var maskData = maskCtx.getImageData(0, 0, w, h);
+    var data = imgData.data;
+    var mdata = maskData.data;
+
+    // في مناطق الماسك (الأحمر): نضيف تأثير لوني مؤقت + تباين
+    for (var i = 0; i < data.length; i += 4) {
+      if (mdata[i + 3] > 10) {
+        // تحويل المنطقة إلى لون أزرق فاتح مع透明
+        data[i]     = Math.min(255, data[i]   + 40); // R
+        data[i + 1] = Math.min(255, data[i+1] + 60); // G
+        data[i + 2] = Math.min(255, data[i+2] + 120); // B
+        data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+    return out.toDataURL("image/png");
+  }
+
+  againBtn.addEventListener("click", function(){ doGenerate(); });
+  generateBtn.addEventListener("click", function(){ doGenerate(); });
+  promptEl.addEventListener("keydown", function(e){
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) doGenerate();
+  });
+
+  async function doGenerate() {
+    if (state.busy) return;
+    if (!state.hasImage) { showAlert("ارفع صورة الأول.", "error"); return; }
+    if (!promptEl.value.trim()) { showAlert("اكتب وصف التعديل الأول.", "error"); return; }
+    if (maskIsEmpty()) { showAlert("ارسم على الجزء اللي عايز تعدله بالفرشاة (بالأحمر).", "error"); return; }
+
+    hideAlert();
+    setBusy(true);
+    showAlert("جارٍ المعالجة… لو في مشكلة هظهرلك رسالة.", "info");
+
+    try {
+      var url;
+      var model = modelEl.value;
+
+      if (model === "turbo") {
+        // تأثير تجريبي محلي فوري بدون API
+        url = applyLocalEffect();
+        showAlert("تمت المعالجة التجريبية محلياً ✅ (تأثير توضيحي، مش AI حقيقي).", "ok");
+      } else {
+        // محاولة الاستدعاء الحقيقي (من سيرفر مثل Vercel، مش من ملف محلي)
+        try {
+          var body = {
+            prompt: promptEl.value.trim(),
+            image: baseCanvas.toDataURL("image/png"),
+            mask: (function(){
+              var c = document.createElement("canvas");
+              c.width = maskCanvas.width; c.height = maskCanvas.height;
+              var x = c.getContext("2d");
+              x.drawImage(maskCanvas, 0, 0);
+              var d = x.getImageData(0, 0, c.width, c.height);
+              for (var i = 0; i < d.data.length; i += 4) {
+                if (d.data[i + 3] > 10) {
+                  d.data[i] = 255; d.data[i + 1] = 255; d.data[i + 2] = 255; d.data[i + 3] = 255;
+                } else {
+                  d.data[i] = 0; d.data[i + 1] = 0; d.data[i + 2] = 0; d.data[i + 3] = 255;
+                }
+              }
+              x.putImageData(d, 0, 0);
+              return c.toDataURL("image/png");
+            })(),
+            model: "flux-kontext",
+            width: baseCanvas.width,
+            height: baseCanvas.height,
+            nologo: true,
+            seed: Math.floor(Math.random() * 1e9)
+          };
+          var res = await fetch("https://image.pollinations.ai/prompt/" + encodeURIComponent(promptEl.value.trim()), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          var blob = await res.blob();
+          if (!blob || blob.size < 1000) throw new Error("رد فاضي");
+          url = URL.createObjectURL(blob);
+          showAlert("تم التعديل بواسطة الذكاء الاصطناعي ✅", "ok");
+        } catch (errApi) {
+          console.warn("API فشل:", errApi);
+          url = applyLocalEffect();
+          showAlert("الخدمة الخارجية مش متاحة من الملف المحلي. تم تطبيق تأثير تجريبي بدلًا منها.", "ok");
+        }
+      }
+
+      showResult(url);
+    } catch (err) {
+      console.error(err);
+      showAlert("حصلت مشكلة. تأكد من الإنترنت وجرّب تاني، أو ارفع الموقع على Vercel.", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  downloadBtn.addEventListener("click", function(){
+    if (!resultImg.src) return;
+    var a = document.createElement("a");
+    a.href = resultImg.src;
+    a.download = "ai-edit-" + Date.now() + ".png";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
+  updateButton();
+})();
+</script>
+</body>
+</html>
